@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Flores amarillas</title>
+<style>
+  :root{
+    /* Cambia la ruta si tu imagen se llama distinto o está en otra carpeta */
+    --bg-image: url("flores.png");
+    --accent: #d97706;
+    --card-bg: rgba(255,255,255,0.68);
+    --card-radius: 18px;
+  }
+
+  /* Reset y layout */
+  *{box-sizing: border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    min-height:100vh;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background-image: var(--bg-image);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    overflow: hidden;
+    position: relative;
+    color:#111;
+  }
+
+  /* Contenedor central con el mensaje */
+  .card {
+    position: relative;
+    z-index: 40;               /* encima de las flores flotantes */
+    width: min(820px, 92%);
+    padding: 28px 34px;
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+    text-align: center;
+    backdrop-filter: blur(4px);
+    transform-origin: center;
+    animation: cardIn .7s cubic-bezier(.2,.9,.2,1);
+  }
+
+  .card h1{
+    margin-bottom:10px;
+    font-size: clamp(1.5rem, 2.5vw, 2.6rem);
+    color: var(--accent);
+    letter-spacing: 0.6px;
+  }
+
+  .card p{
+    font-size: clamp(1rem, 1.4vw, 1.25rem);
+    color: #222;
+    line-height: 1.45;
+  }
+
+  /* animación entrada tarjeta */
+  @keyframes cardIn{
+    from{opacity:0; transform: translateY(10px) scale(.98)}
+    to{opacity:1; transform: translateY(0) scale(1)}
+  }
+
+  /* capa donde aparecerán las flores animadas */
+  .floating-layer{
+    pointer-events: none; /* que no interfieran con clicks */
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    overflow: hidden;
+  }
+
+  /* cada flor flotante (envoltura exterior controla movimiento vertical+rotación) */
+  .flower{
+    position: absolute;
+    bottom: -120px;            /* arrancan fuera de la pantalla */
+    width: var(--size, 56px);
+    height: var(--size, 56px);
+    transform-origin: center;
+    animation-name: floatUp;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.12));
+  }
+
+  /* movimiento horizontal oscilante dentro de la flor */
+  .flower .sway{
+    position:absolute;
+    inset:0;
+    animation-name: sway;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) rotate(0deg) scale(1); opacity:1; }
+    70% { opacity: 1; }
+    100% { transform: translateY(-130vh) rotate(360deg) scale(1.08); opacity:0; }
+  }
+
+  @keyframes sway {
+    0% { transform: translateX(0); }
+    50% { transform: translateX(18px); }
+    100% { transform: translateX(-12px); }
+  }
+
+  /* pétalos (cada flor contiene 8 pétalos y el centro) */
+  .petal{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 50% 50% 40% 40%;
+    transform-origin: 50% 50%;
+    background: radial-gradient(circle at 30% 30%, #fff5c2 0%, #ffd54f 30%, #ffcc33 60%);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12), inset 0 -6px 12px rgba(0,0,0,0.06);
+  }
+
+  .center{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%,-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffd28a 0%, #f29b2e 45%, #c86f18 100%);
+    box-shadow: inset 0 4px 8px rgba(0,0,0,0.12);
+  }
+
+  /* pequeño detalle decorativo para pantalla grande (flores fijas abajo) */
+  .footer-flowers{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    display: flex;
+    gap: 26px;
+    justify-content: center;
+    padding: 18px 10px;
+    pointer-events: none;
+    opacity: .9;
+  }
+
+  /* responsive tweaks */
+  @media (max-width:520px){
+    .card{ padding:20px }
+    .footer-flowers{ gap: 12px; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+  <!-- Tarjeta con el mensaje -->
+  <div class="card" role="region" aria-label="Dedicatoria">
+    <h1>🌻 Para ti mi esposa y dueña de mi vida 🌻</h1>
+    <p>
+      Estas flores amarillas son mi forma de recordarte lo especial que eres.<br>
+      Cada pétalo trae un pensamiento y cada flor un recuerdo. 💛
+    </p>
+  </div>
+
+  <!-- Capa de flores animadas (se llenará con JS) -->
+  <div class="floating-layer" id="floatingLayer" aria-hidden="true"></div>
+
+  <!-- Unas flores fijas decorativas abajo -->
+  <div class="footer-flowers" aria-hidden="true">
+    <!-- pequeñas flores CSS estáticas para decorar -->
+    <svg width="56" height="56" viewBox="0 0 100 100" aria-hidden="true">
+      <g transform="translate(50,50)">
+        <circle r="16" fill="#f29b2e"/>
+        <g fill="#ffd54f">
+          <ellipse rx="8" ry="18" transform="rotate(0) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(45) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(90) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(135) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(180) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(225) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(270) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(315) translate(0,-32)"/>
+        </g>
+      </g>
+    </svg>
+
+    <svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true">
+      <g transform="translate(50,50)">
+        <circle r="12" fill="#f29b2e"/>
+        <g fill="#ffd54f">
+          <ellipse rx="6" ry="14" transform="rotate(0) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(45) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(90) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(135) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(180) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(225) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(270) translate(0,-26)"/>
+          <ellipse rx="6" ry="14" transform="rotate(315) translate(0,-26)"/>
+        </g>
+      </g>
+    </svg>
+
+    <svg width="56" height="56" viewBox="0 0 100 100" aria-hidden="true">
+      <g transform="translate(50,50)">
+        <circle r="16" fill="#f29b2e"/>
+        <g fill="#ffd54f">
+          <ellipse rx="8" ry="18" transform="rotate(0) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(45) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(90) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(135) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(180) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(225) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(270) translate(0,-32)"/>
+          <ellipse rx="8" ry="18" transform="rotate(315) translate(0,-32)"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+<script>
+/*
+  Script que genera flores amarillas estilo "anime" (con pétalos y centro)
+  y las anima flotando hacia arriba. No necesita imágenes externas.
+*/
+
+/**
+ * Crea una flor con pétalos (8) y un centro.
+ * La flor se posiciona en left aleatorio y se le configura duración/size aleatorios.
+ */
+function createFloatingFlower() {
+  const layer = document.getElementById('floatingLayer');
+  const size = Math.round(Math.random() * 36) + 36; // 36..72 px
+  const left = Math.random() * (window.innerWidth - size);
+  const duration = (Math.random() * 5) + 6; // 6..11s para subir
+  const swayDur = (Math.random() * 2.2) + 3.2; // 3.2..5.4s oscilación
+
+  // wrapper exterior que sube y rota (controla duración vertical)
+  const outer = document.createElement('div');
+  outer.className = 'flower';
+  outer.style.left = left + 'px';
+  outer.style.setProperty('--size', size + 'px');
+  outer.style.width = size + 'px';
+  outer.style.height = size + 'px';
+  outer.style.animationDuration = duration + 's';
+  outer.style.zIndex = 30;
+
+  // inner que hace el vaivén horizontal
+  const sway = document.createElement('div');
+  sway.className = 'sway';
+  sway.style.animationDuration = swayDur + 's';
+
+  // crear 8 pétalos
+  const petals = 8;
+  for (let i = 0; i < petals; i++) {
+    const angle = i * (360 / petals);
+    const petal = document.createElement('div');
+    petal.className = 'petal';
+
+    // dimensiones relativas al tamaño
+    const petalW = Math.round(size * 0.54);
+    const petalH = Math.round(size * 0.54);
+    petal.style.width = petalW + 'px';
+    petal.style.height = petalH + 'px';
+
+    // ubicamos el pétalo en el centro y lo rotamos + lo desplazamos hacia afuera
+    const offset = Math.round(size * 0.42);
+    petal.style.transform = `translate(-50%,-50%) rotate(${angle}deg) translateY(-${offset}px)`;
+    petal.style.opacity = (0.88 + Math.random()*0.12).toFixed(2);
+    sway.appendChild(petal);
+  }
+
+  // centro de la flor
+  const center = document.createElement('div');
+  center.className = 'center';
+  const centerSize = Math.round(size * 0.36);
+  center.style.width = centerSize + 'px';
+  center.style.height = centerSize + 'px';
+  center.style.left = '50%';
+  center.style.top = '50%';
+  center.style.transform = 'translate(-50%,-50%)';
+  sway.appendChild(center);
+
+  outer.appendChild(sway);
+  layer.appendChild(outer);
+
+  // limpiar después de animación (añadimos margen por si la anim termina)
+  const lifeTime = (duration + 1.2) * 1000;
+  setTimeout(() => {
+    outer.remove();
+  }, lifeTime);
+}
+
+/* Generador periódico: ajusta la frecuencia si quieres más/menos flores */
+let spawnInterval = 600; // ms
+let spawnTimer = setInterval(createFloatingFlower, spawnInterval);
+
+/* Mejora: reducir spawn en pantallas pequeñas */
+function adjustSpawnRate(){
+  if (window.innerWidth < 480) {
+    clearInterval(spawnTimer);
+    spawnInterval = 900;
+    spawnTimer = setInterval(createFloatingFlower, spawnInterval);
+  } else {
+    clearInterval(spawnTimer);
+    spawnInterval = 600;
+    spawnTimer = setInterval(createFloatingFlower, spawnInterval);
+  }
+}
+adjustSpawnRate();
+window.addEventListener('resize', adjustSpawnRate);
+
+/* Opcional: crear varias al inicio para no empezar vacío */
+for (let i=0;i<6;i++){
+  setTimeout(createFloatingFlower, i*180);
+}
+
+/* Si quieres detener la animación desde JS:
+   clearInterval(spawnTimer);
+*/
+</script>
+</body>
+</html>
